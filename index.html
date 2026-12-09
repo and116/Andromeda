@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galaxia de Andrómeda 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos base y tipografías cósmicas */
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020206;
+            font-family: 'Space Grotesk', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-celestial {
+            font-family: 'Cinzel', serif;
+        }
+        .font-poetic {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .glass-panel {
+            background: rgba(10, 14, 28, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.65);
+        }
+        .celestial-header-pill {
+            background: radial-gradient(ellipse at top, rgba(253, 230, 138, 0.14), rgba(10, 14, 28, 0.68) 75%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(253, 230, 138, 0.28);
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 0 28px rgba(253, 230, 138, 0.12);
+        }
+        @keyframes heartbeatGlow {
+            0%, 100% {
+                transform: scale(1);
+                text-shadow: 0 0 12px rgba(255, 255, 255, 0.35), 0 0 24px rgba(253, 230, 138, 0.22);
+            }
+            14% {
+                transform: scale(1.03);
+                text-shadow: 0 0 18px rgba(255, 255, 255, 0.8), 0 0 34px rgba(253, 230, 138, 0.5);
+            }
+            28% {
+                transform: scale(1);
+                text-shadow: 0 0 12px rgba(255, 255, 255, 0.35), 0 0 24px rgba(253, 230, 138, 0.22);
+            }
+            42% {
+                transform: scale(1.02);
+                text-shadow: 0 0 16px rgba(255, 255, 255, 0.7), 0 0 30px rgba(253, 230, 138, 0.42);
+            }
+            70% {
+                transform: scale(1);
+            }
+        }
+        .header-heartbeat {
+            animation: heartbeatGlow 2.8s ease-in-out infinite;
+        }
+        /* Animaciones delicadas para la portada celestial */
+        @keyframes slowOrbitSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes slowOrbitSpinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes starTwinkleSoft {
+            0%, 100% { opacity: 0.25; transform: scale(0.85); }
+            50% { opacity: 0.95; transform: scale(1.15); }
+        }
+        .cover-orbit-cw {
+            animation: slowOrbitSpin 38s linear infinite;
+        }
+        .cover-orbit-ccw {
+            animation: slowOrbitSpinReverse 52s linear infinite;
+        }
+        .cover-twinkle-1 {
+            animation: starTwinkleSoft 3.6s ease-in-out infinite;
+        }
+        .cover-twinkle-2 {
+            animation: starTwinkleSoft 4.8s ease-in-out 1.2s infinite;
+        }
+        .cover-twinkle-3 {
+            animation: starTwinkleSoft 4.2s ease-in-out 2.1s infinite;
+        }
+        /* Scrollbar personalizada para el texto de la dedicatoria */
+        #modal-star-text::-webkit-scrollbar {
+            width: 6px;
+        }
+        #modal-star-text::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+        #modal-star-text::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.28);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-white antialiased">
+
+    <!-- Portada de bienvenida celestial detallada con el mismo texto -->
+    <div id="welcome-cover" onclick="enterAndromedaUniverse()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();enterAndromedaUniverse();}" role="button" tabindex="0" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-[radial-gradient(circle_at_center,rgba(24,20,44,0.92)_0%,rgba(5,7,18,0.97)_55%,rgba(2,2,6,0.99)_100%)] backdrop-blur-xl cursor-pointer transition-all duration-1000 overflow-hidden">
+        <!-- Resplandor nebular central -->
+        <div class="pointer-events-none absolute w-[22rem] h-[22rem] sm:w-[34rem] sm:h-[34rem] rounded-full bg-[radial-gradient(circle,rgba(253,230,138,0.14)_0%,rgba(147,197,253,0.06)_42%,transparent_72%)] blur-2xl"></div>
+
+        <!-- Anillos orbitales celestiales -->
+        <div class="pointer-events-none absolute w-[19rem] h-[19rem] sm:w-[29rem] sm:h-[29rem] rounded-full border border-amber-200/15 cover-orbit-cw">
+            <span class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-amber-100 shadow-[0_0_12px_rgba(253,230,138,0.9)]"></span>
+            <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-sky-200/80 shadow-[0_0_10px_rgba(186,230,253,0.8)]"></span>
+        </div>
+        <div class="pointer-events-none absolute w-[24rem] h-[24rem] sm:w-[37rem] sm:h-[37rem] rounded-full border border-dashed border-amber-100/10 cover-orbit-ccw">
+            <span class="absolute top-1/2 -left-1 -translate-y-1/2 text-[10px] text-amber-200/70">✦</span>
+            <span class="absolute top-1/2 -right-1 -translate-y-1/2 text-[10px] text-amber-200/70">✦</span>
+        </div>
+
+        <!-- Destellos estelares flotantes -->
+        <span class="pointer-events-none absolute top-[22%] left-[24%] text-amber-200/80 text-xs sm:text-sm cover-twinkle-1">✦</span>
+        <span class="pointer-events-none absolute top-[28%] right-[22%] text-sky-100/70 text-[10px] sm:text-xs cover-twinkle-2">✧</span>
+        <span class="pointer-events-none absolute bottom-[26%] left-[28%] text-amber-100/75 text-[10px] sm:text-xs cover-twinkle-3">✧</span>
+        <span class="pointer-events-none absolute bottom-[23%] right-[25%] text-amber-200/85 text-xs sm:text-sm cover-twinkle-1">✦</span>
+
+        <!-- Marco central delicado con el título intacto -->
+        <div class="relative z-10 flex flex-col items-center justify-center px-8 py-10 sm:px-14 sm:py-12 rounded-[2.5rem] border border-amber-200/20 bg-[radial-gradient(ellipse_at_top,rgba(253,230,138,0.09),rgba(10,14,28,0.45)_75%)] shadow-[0_0_60px_rgba(253,230,138,0.08),inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-700 hover:scale-[1.02]">
+            <!-- Ornamento superior -->
+            <div class="flex items-center gap-3 mb-4 text-amber-200/75 text-xs sm:text-sm">
+                <span class="h-[1px] w-10 sm:w-16 bg-gradient-to-r from-transparent to-amber-200/60"></span>
+                <span>✧</span>
+                <span class="text-amber-100 text-sm sm:text-base">✦</span>
+                <span>✧</span>
+                <span class="h-[1px] w-10 sm:w-16 bg-gradient-to-l from-transparent to-amber-200/60"></span>
+            </div>
+
+            <h2 class="header-heartbeat font-celestial text-3xl sm:text-5xl font-semibold tracking-wider text-amber-50 text-center select-none">
+                Andrómeda te espera
+            </h2>
+
+            <!-- Ornamento inferior -->
+            <div class="flex items-center gap-3 mt-4 text-amber-200/75 text-xs sm:text-sm">
+                <span class="h-[1px] w-10 sm:w-16 bg-gradient-to-r from-transparent to-amber-200/60"></span>
+                <span>✧</span>
+                <span class="text-amber-100 text-sm sm:text-base">✦</span>
+                <span>✧</span>
+                <span class="h-[1px] w-10 sm:w-16 bg-gradient-to-l from-transparent to-amber-200/60"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor del Canvas 3D -->
+    <div id="canvas-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Mensaje final celestial que aparece al desaparecer la última estrella fugaz -->
+    <div id="final-love-message" class="fixed inset-0 z-20 flex items-center justify-center p-6 pointer-events-none opacity-0 transition-all duration-1000 scale-95">
+        <div class="text-center px-10 py-7 rounded-[2.5rem] bg-[radial-gradient(ellipse_at_center,rgba(5,7,18,0.82)_0%,rgba(5,7,18,0.45)_58%,transparent_80%)] backdrop-blur-[2px]">
+            <div class="flex items-center justify-center gap-3 mb-2 text-rose-200 text-xs sm:text-sm">
+                <span class="h-[1px] w-10 sm:w-14 bg-gradient-to-r from-transparent to-rose-300/80"></span>
+                <span>✦</span>
+                <span class="h-[1px] w-10 sm:w-14 bg-gradient-to-l from-transparent to-rose-300/80"></span>
+            </div>
+            <p class="header-heartbeat font-celestial text-4xl sm:text-6xl md:text-7xl font-bold tracking-widest text-rose-200 drop-shadow-[0_2px_16px_rgba(244,63,94,0.85)] select-none">
+                Te amo
+            </p>
+            <div class="flex items-center justify-center gap-3 mt-2 text-rose-200 text-xs sm:text-sm">
+                <span class="h-[1px] w-10 sm:w-14 bg-gradient-to-r from-transparent to-rose-300/80"></span>
+                <span>✦</span>
+                <span class="h-[1px] w-10 sm:w-14 bg-gradient-to-l from-transparent to-rose-300/80"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reproductor de audio invisible ("Saturn" - Sleeping At Last) sin mostrar video en pantalla -->
+    <div id="youtube-audio-container" style="position:fixed;left:-9999px;top:-9999px;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;" aria-hidden="true">
+        <div id="yt-player"></div>
+    </div>
+
+    <!-- Tooltip flotante al pasar el ratón sobre una de las 20 estrellas -->
+    <div id="star-tooltip" class="fixed z-20 pointer-events-none px-3 py-1.5 rounded-xl glass-panel text-xs font-semibold text-amber-200 opacity-0 transition-opacity duration-150 transform -translate-x-1/2 -translate-y-full mt-[-12px]">
+        Estrella #1
+    </div>
+
+    <!-- Encabezado centrado detallado con efecto de pálpito y expansión al hacer clic -->
+    <header class="fixed top-4 sm:top-6 left-0 right-0 z-10 flex flex-col items-center px-4 pointer-events-none">
+        <div id="sky-dedication-card" onclick="toggleHeaderDedication()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHeaderDedication();}" role="button" tabindex="0" class="pointer-events-auto cursor-pointer max-w-xl w-full text-center transition-all duration-500 group">
+            <div class="celestial-header-pill inline-flex flex-col items-center rounded-full px-6 sm:px-9 py-2.5 sm:py-3 transition-all duration-300 group-hover:border-amber-200/50">
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <span class="text-amber-200/75 text-xs sm:text-sm">✦</span>
+                    <h1 class="header-heartbeat font-celestial text-sm sm:text-lg md:text-xl font-semibold tracking-wider text-amber-50 select-none">
+                        Un pedacito de cielo lleva tu nombre ✨
+                    </h1>
+                    <span class="text-amber-200/75 text-xs sm:text-sm">✦</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1 opacity-75 group-hover:opacity-100 transition-opacity">
+                    <span class="h-[1px] w-8 bg-gradient-to-r from-transparent to-amber-200/60"></span>
+                    <span class="text-[9px] sm:text-[10px] uppercase tracking-[0.25em] text-amber-200/85">Toca para abrir</span>
+                    <span class="h-[1px] w-8 bg-gradient-to-l from-transparent to-amber-200/60"></span>
+                </div>
+            </div>
+
+            <div id="sky-dedication-body" class="grid grid-rows-[0fr] opacity-0 transition-all duration-500 ease-out">
+                <div class="overflow-hidden">
+                    <div class="mt-3 glass-panel rounded-3xl px-6 py-5 border border-amber-200/20 text-center space-y-3 shadow-2xl relative">
+                        <div class="flex items-center justify-center gap-2 text-amber-200/60 text-xs">
+                            <span>✧</span>
+                            <span class="h-[1px] w-16 bg-gradient-to-r from-transparent via-amber-200/40 to-transparent"></span>
+                            <span>✦</span>
+                            <span class="h-[1px] w-16 bg-gradient-to-r from-transparent via-amber-200/40 to-transparent"></span>
+                            <span>✧</span>
+                        </div>
+                        <p class="font-poetic text-base sm:text-lg leading-relaxed text-slate-100">
+                            Me dijiste que soy tu estrella, pero quizás nunca imaginaste que algún día tus palabras formarían mi propio universo.
+                        </p>
+                        <p class="font-poetic text-base sm:text-lg leading-relaxed text-slate-100">
+                            Quise reunir aquí veinte pequeños tesoros: cada estrella guarda uno de los poemas que me regalaste, esos versos que llegaron a mí de una manera especial y que hoy quiero conservar como algo único.
+                        </p>
+                        <p class="font-poetic text-base sm:text-lg leading-relaxed text-amber-100 font-semibold">
+                            Acércate a este cielo y enciende cada estrella. Hay veinte pedacitos de ti esperando ser descubiertos. ✨️❤️
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Controles Inferiores Discretos: Empezar de nuevo y Música -->
+    <footer class="fixed bottom-4 sm:bottom-6 left-0 right-0 z-10 flex flex-wrap items-center justify-center gap-3 px-4 pointer-events-none">
+        <button type="button" onclick="restoreAllStars()" class="pointer-events-auto celestial-header-pill rounded-full px-4 py-2 text-xs sm:text-sm font-medium text-amber-100 hover:text-white hover:border-amber-200/60 transition flex items-center gap-2 shadow-lg">
+            <span>✦</span>
+            <span>Empezar de nuevo</span>
+        </button>
+        <button type="button" id="music-toggle-btn" onclick="toggleBackgroundMusic()" class="pointer-events-auto celestial-header-pill rounded-full px-4 py-2 text-xs sm:text-sm font-medium text-amber-100 hover:text-white hover:border-amber-200/60 transition flex items-center gap-2 shadow-lg">
+            <span id="music-btn-icon">▶</span>
+            <span id="music-btn-label">Reproducir Música</span>
+        </button>
+    </footer>
+
+    <!-- Tarjeta de Lectura Limpia al hacer clic en una Estrella -->
+    <aside id="star-modal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
+        <div class="glass-panel rounded-3xl p-6 max-w-md w-full border border-white/20 shadow-[0_0_50px_rgba(255,255,255,0.12)] transform scale-95 transition-transform duration-300" id="star-modal-box">
+            <div class="flex justify-between items-start gap-3 pb-3 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div id="modal-star-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-base bg-white text-slate-950 shadow-lg shrink-0">
+                        1
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase tracking-widest text-amber-200/80 font-bold block">Estrella de Andrómeda</span>
+                        <h2 id="modal-star-title" class="text-lg sm:text-xl font-bold text-white"></h2>
+                    </div>
+                </div>
+                <button type="button" onclick="closeStarModal()" aria-label="Cerrar estrella" class="text-slate-400 hover:text-white p-1.5 rounded-xl bg-white/5 hover:bg-white/15 transition shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="mt-4">
+                <div id="modal-star-text" class="max-h-64 overflow-y-auto pr-1 text-sm leading-relaxed text-slate-100 whitespace-pre-line"></div>
+            </div>
+
+            <div class="mt-5 flex justify-end">
+                <button type="button" onclick="closeStarModal()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-amber-100 text-slate-950 shadow-lg shadow-white/15 transition">
+                    Soltar Estrella 🌠
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        // ==========================================
+        // REPRODUCTOR DE YOUTUBE OFICIAL ("Saturn" - Sleeping At Last) + RESPALDO SONORO
+        // ==========================================
+        const YOUTUBE_VIDEO_ID = 'dzNvk80XY9s';
+        const YOUTUBE_FALLBACK_ID = '9wRjbBd-_io';
+        let activeVideoId = YOUTUBE_VIDEO_ID;
+        let ytPlayer = null;
+        let isPlayerReady = false;
+        let isMusicPlaying = false;
+        let userManuallyStopped = false;
+        let hasEnteredUniverse = false;
+        let synthFallbackActive = false;
+        let synthAudioCtx = null;
+        let synthLoopTimer = null;
+
+        /**
+         * Carga de forma segura la API de YouTube IFrame para reproducción ambiental.
+         */
+        (function loadYouTubeAPI() {
+            try {
+                if (window.location.protocol === 'file:') {
+                    return;
+                }
+                const tag = document.createElement('script');
+                tag.src = 'https://www.youtube.com/iframe_api';
+                const firstScriptTag = document.getElementsByTagName('script')[0];
+                if (firstScriptTag && firstScriptTag.parentNode) {
+                    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                } else {
+                    document.head.appendChild(tag);
+                }
+            } catch (err) {
+                console.warn('No se pudo cargar la API de YouTube:', err);
+            }
+        })();
+
+        /**
+         * Callback global requerido por la API de YouTube IFrame.
+         */
+        window.onYouTubeIframeAPIReady = function () {
+            try {
+                const playerVars = {
+                    autoplay: 0,
+                    controls: 0,
+                    disablekb: 1,
+                    fs: 0,
+                    loop: 1,
+                    playlist: activeVideoId,
+                    modestbranding: 1,
+                    rel: 0,
+                    playsinline: 1
+                };
+                if (window.location.origin && window.location.origin.startsWith('http')) {
+                    playerVars.origin = window.location.origin;
+                }
+
+                ytPlayer = new YT.Player('yt-player', {
+                    height: '0',
+                    width: '0',
+                    videoId: activeVideoId,
+                    playerVars: playerVars,
+                    events: {
+                        onReady: function (event) {
+                            isPlayerReady = true;
+                            event.target.setVolume(95);
+                            if (hasEnteredUniverse && !userManuallyStopped) {
+                                stopSynthFallback();
+                                event.target.unMute();
+                                event.target.playVideo();
+                            }
+                        },
+                        onError: function () {
+                            if (activeVideoId !== YOUTUBE_FALLBACK_ID && ytPlayer) {
+                                activeVideoId = YOUTUBE_FALLBACK_ID;
+                                ytPlayer.loadPlaylist({
+                                    playlist: [YOUTUBE_FALLBACK_ID],
+                                    index: 0
+                                });
+                                ytPlayer.setLoop(true);
+                                if (!userManuallyStopped) {
+                                    ytPlayer.unMute();
+                                    ytPlayer.playVideo();
+                                }
+                            } else if (!userManuallyStopped) {
+                                startSynthFallback();
+                            }
+                        },
+                        onStateChange: function (event) {
+                            if (event.data === YT.PlayerState.PLAYING) {
+                                stopSynthFallback();
+                                isMusicPlaying = true;
+                                updateMusicButtonUI();
+                            } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                                if (event.data === YT.PlayerState.ENDED && !userManuallyStopped && ytPlayer) {
+                                    ytPlayer.playVideo();
+                                } else if (!synthFallbackActive) {
+                                    isMusicPlaying = false;
+                                    updateMusicButtonUI();
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('Error inicializando YT.Player:', err);
+            }
+        };
+
+        /**
+         * Melodía ambiental celestial inspirada en "Saturn" (arpegios suaves en Do Mayor / La menor)
+         * que se activa automáticamente si YouTube está bloqueado por el navegador o vista previa.
+         */
+        function startSynthFallback() {
+            if (synthFallbackActive || userManuallyStopped) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!synthAudioCtx) {
+                    synthAudioCtx = new AudioCtx();
+                }
+                if (synthAudioCtx.state === 'suspended') {
+                    synthAudioCtx.resume();
+                }
+                synthFallbackActive = true;
+                isMusicPlaying = true;
+                updateMusicButtonUI();
+
+                const chords = [
+                    [261.63, 329.63, 392.00, 493.88],
+                    [220.00, 261.63, 329.63, 392.00],
+                    [174.61, 220.00, 261.63, 329.63],
+                    [196.00, 246.94, 293.66, 392.00]
+                ];
+                let step = 0;
+
+                const playNote = () => {
+                    if (!synthFallbackActive || !synthAudioCtx) return;
+                    const now = synthAudioCtx.currentTime;
+                    const chord = chords[Math.floor(step / 4) % chords.length];
+                    const freq = chord[step % chord.length];
+
+                    const osc = synthAudioCtx.createOscillator();
+                    const gain = synthAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.35);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+                    osc.connect(gain);
+                    gain.connect(synthAudioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 2.7);
+
+                    if (step % 4 === 0) {
+                        const bass = synthAudioCtx.createOscillator();
+                        const bassGain = synthAudioCtx.createGain();
+                        bass.type = 'triangle';
+                        bass.frequency.setValueAtTime(chord[0] / 2, now);
+                        bassGain.gain.setValueAtTime(0.0001, now);
+                        bassGain.gain.exponentialRampToValueAtTime(0.055, now + 0.6);
+                        bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+                        bass.connect(bassGain);
+                        bassGain.connect(synthAudioCtx.destination);
+                        bass.start(now);
+                        bass.stop(now + 3.5);
+                    }
+                    step++;
+                };
+
+                playNote();
+                synthLoopTimer = setInterval(playNote, 850);
+            } catch (e) {
+                console.warn('No se pudo iniciar el audio ambiental de respaldo:', e);
+            }
+        }
+
+        function stopSynthFallback() {
+            synthFallbackActive = false;
+            if (synthLoopTimer) {
+                clearInterval(synthLoopTimer);
+                synthLoopTimer = null;
+            }
+        }
+
+        /**
+         * Oculta la portada inicial y desbloquea la reproducción musical.
+         */
+        function enterAndromedaUniverse() {
+            if (hasEnteredUniverse) return;
+            hasEnteredUniverse = true;
+
+            const cover = document.getElementById('welcome-cover');
+            if (cover) {
+                cover.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    if (cover && cover.parentNode) cover.remove();
+                }, 1050);
+            }
+
+            startAmbientSymphony();
+        }
+
+        /**
+         * Inicia la reproducción de "Saturn" - Sleeping At Last (o el respaldo sonoro si YT está bloqueado).
+         */
+        function startAmbientSymphony() {
+            userManuallyStopped = false;
+            isMusicPlaying = true;
+            updateMusicButtonUI();
+
+            try {
+                if (isPlayerReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+                    ytPlayer.unMute();
+                    ytPlayer.setVolume(95);
+                    ytPlayer.playVideo();
+                    setTimeout(() => {
+                        if (!userManuallyStopped && ytPlayer && typeof ytPlayer.getPlayerState === 'function') {
+                            if (ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
+                                startSynthFallback();
+                            }
+                        }
+                    }, 2200);
+                } else {
+                    startSynthFallback();
+                }
+            } catch (err) {
+                startSynthFallback();
+            }
+        }
+
+        /**
+         * Pausa/detiene la reproducción musical por decisión del usuario.
+         */
+        function stopAmbientSymphony() {
+            userManuallyStopped = true;
+            isMusicPlaying = false;
+            stopSynthFallback();
+            updateMusicButtonUI();
+
+            try {
+                if (isPlayerReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+                    ytPlayer.pauseVideo();
+                }
+            } catch (err) {
+                console.warn('No se pudo pausar la música:', err);
+            }
+        }
+
+        /**
+         * Alterna entre reproducir y detener la música de fondo.
+         */
+        function toggleBackgroundMusic() {
+            if (isMusicPlaying) {
+                stopAmbientSymphony();
+            } else {
+                startAmbientSymphony();
+            }
+        }
+
+        /**
+         * Sincroniza el icono y etiqueta del botón de música.
+         */
+        function updateMusicButtonUI() {
+            const icon = document.getElementById('music-btn-icon');
+            const label = document.getElementById('music-btn-label');
+            if (!icon || !label) return;
+            if (isMusicPlaying) {
+                icon.textContent = '⏹';
+                label.textContent = 'Stop Música';
+            } else {
+                icon.textContent = '▶';
+                label.textContent = 'Reproducir Música';
+            }
+        }
+
+        // ==========================================
+        // VARIABLES GLOBALES Y ESTADO DE LA ESCENA
+        // ==========================================
+        let scene, camera, renderer;
+        let galaxyGroup, galaxyPoints, dustLanesPoints, coreGlow, coreInnerGlow;
+        let interactiveStars = [];
+        let shootingStars = [];
+        let selectedStarIndex = null;
+        let currentActiveOrder = 0;
+        let finalLoveShown = false;
+        const isPaused = false;
+        const rotationSpeed = 0.6;
+        const clock = new THREE.Clock();
+
+        const raycaster = new THREE.Raycaster();
+        raycaster.params.Points.threshold = 1.5;
+        const mouse = new THREE.Vector2();
+
+        let isDragging = false;
+        let pointerDownPos = { x: 0, y: 0 };
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraSpherical = {
+            radius: 138,
+            theta: 0.35,
+            phi: 1.05
+        };
+        let targetSpherical = { ...cameraSpherical };
+        let currentLookAt = new THREE.Vector3(0, 0, 0);
+        let desiredLookAt = new THREE.Vector3(0, 0, 0);
+        let initialPinchDistance = null;
+
+        // ==========================================
+        // DATOS DE LAS 20 ESTRELLAS DEDICATORIAS
+        // ==========================================
+        const DEFAULT_DEDICATORIAS = [
+            {
+                id: 1,
+                title: '29 septiembre 8:36pm',
+                text: `A veces la vida nos sorprende sin avisar,
+y entre tantos caminos aparece alguien
+que no estábamos buscando,
+pero que termina convirtiéndose
+en uno de los encuentros más hermosos.
+Nunca imaginé que encontrar a alguien como tú
+pudiera despertar tanta admiración;
+porque no solo eres hermosa,
+también tienes esa inteligencia y esa esencia
+que hacen que uno quiera conocerte más.
+Detrás de esa sonrisa que ilumina,
+de esos ojos que difícilmente pasan inadvertidos,
+hay una mujer que admiro desde hace mucho,
+una mujer que ha sabido construir su propio camino
+y que además tiene el privilegio de hacer sonreír
+hasta a quien intenta conservar la razón.
+Resulta curioso que seas odontóloga,
+porque mientras tú dedicas tus días
+a cuidar sonrisas,
+sin darte cuenta has conseguido provocar una en mí
+con algo tan sencillo como aparecer.
+Encontrarte ha sido, sin duda,
+una de esas coincidencias bonitas
+que uno no sabe si llamar destino, casualidad
+o simplemente uno de esos regalos
+que la vida decide entregar sin explicación.
+Ahora solo puedo decirte algo
+que quizá para ti parezca pequeño,
+pero para mí significa muchísimo:
+saber que alguna vez estoy en tus pensamientos
+es un privilegio que no tomo a la ligera.
+Porque admirarte ya era bonito…
+pero descubrir que, de alguna manera,
+también habito un pequeño espacio en tu mente,
+hace que encontrarte haya sido
+una de las cosas más hermosas que me ha regalado el camino.`
+            },
+            {
+                id: 2,
+                title: '30 septiembre 10:35am',
+                text: `Me gustas en la distancia,
+en el silencio, en cada palabra que compartimos,
+y en esa extraña sensación de sentirte cerca
+aunque no estés aquí.
+Me gustan tus ojos, tu sonrisa, tu manera de pensar,
+pero me gusta aún más eso que todavía no conozco de ti,
+porque contigo hasta el misterio tiene belleza.
+Y si ayer ya me parecías especial,
+hoy tengo que admitir algo que empieza a ser inevitable:
+cada día encuentro una razón nueva para admirarte,
+una razón nueva para pensarte,
+y quizá una razón más para que me gustes todavía más.
+Hoy también me gustas…
+pero sospecho que mañana
+me vas a gustar un poquito más. ❤️`
+            },
+            {
+                id: 3,
+                title: '30 septiembre 8:53pm',
+                text: `Hoy fue un día bonito,
+de esos que uno termina recordando con una sonrisa
+porque algo dentro de nosotros parece haber cambiado.
+Hoy sentí algo distinto en ti,
+una cercanía más sincera,
+una manera diferente de mirarme y de hablarme,
+como si aquello que antes parecía una duda
+hoy tuviera un poquito más de claridad.
+Y no sabes lo hermoso que fue sentir
+que quizá también te gusto,
+que quizá no soy solamente yo quien se sorprende
+con todo esto que está naciendo entre nosotros.
+No quiero apresurar lo que merece su propio tiempo,
+ni ponerle nombre a algo que todavía está escribiendo su historia.
+Solo quiero disfrutar este momento,
+porque hoy sentí que estabas un poquito más cerca de mí,
+y para alguien que te ha pensado tanto,
+eso significa muchísimo.
+Me voy a dormir con una sonrisa,
+con tu mirada dando vueltas en mi cabeza
+y con esa sensación inexplicable
+de que encontrarte ha sido una de las cosas más bonitas
+que me ha sucedido.
+Descansa, mujer hermosa.
+Que esta noche te abrace la tranquilidad
+y, si por casualidad aparezco en tus pensamientos,
+déjame quedarme allí un ratito…
+.......... ...porque tú, sin saberlo,
+ya llevas bastante tiempo quedándote en los míos.
+Buenas noches. ❤️`
+            },
+            {
+                id: 4,
+                title: '2 octubre 9:51am',
+                text: `Te has convertido en lo primero que aparece en mi mente
+cuando abro los ojos cada mañana,
+y lo último que abraza mis pensamientos
+cuando cierro los ojos por la noche.
+Antes de que empiece mi día, estás tú.
+Y cuando el día termina,
+cuando todo queda en silencio,
+también estás tú. Anoche hasta me arrullaste y que hermoso fue
+No sé en qué momento te convertiste
+en ese pensamiento que siempre regresa,
+en esa sonrisa que aparece sin avisar,
+en esa persona que mi corazón busca
+incluso cuando no te estoy buscando.
+Hoy amo más lo que eres,
+ lo que me haces sentir
+y  cada instante que compartimos.
+Y mira
+Si alguna vez me preguntas
+cuánto te amo, quizá no encuentre una medida…
+porque mi amor por ti no está contando los días:
+está haciendo que cada día valga más la pena.`
+            },
+            {
+                id: 5,
+                title: '2 octubre 3:43pm',
+                text: `Mi cabeza no hace otra cosa que llamarte y mi corazón reclamarte
+Acabo de escuchar tu voz
+y, aunque estoy aquí dando clases,
+mi mente ya no está en el salón…
+se fue contigo. ❤️
+
+Intento concentrarme,
+hablar, explicar, continuar,
+pero mi corazón no quiere obedecerme;
+se quiere salir del pecho
+de tanto amor y felicidad.
+
+Me dijiste que me quieres
+y que le hago bien a tu corazón…
+pero si supieras lo que tú haces con el mío,
+entenderías por qué en este momento
+me cuesta hasta encontrar las palabras.
+
+Tú no solo haces bien a mi corazón,
+tú lo llenas.
+Lo llenas de ilusión,
+de tranquilidad,
+de ganas de sonreír sin ninguna razón.
+
+Y mientras todos me ven aquí,
+hablando de cosas importantes,
+yo tengo un pensamiento
+que no consigo sacar de mi cabeza:
+“Qué bonito es saber que la mujer que amo
+también siente que mi amor le hace bien.”
+
+Y si pudiera salir ahora mismo de este salón,
+no iría a buscar nada,
+ni a ningún lugar…
+iría a buscarte a ti,
+te abrazaría fuerte
+y dejaría que mi corazón te dijera
+todo lo que mis palabras todavía no saben explicar.`
+            },
+            {
+                id: 6,
+                title: '2 octubre 10:31pm',
+                text: `No quiero que mi amor se vuelva costumbre;
+quiero que cada día tenga algo nuevo,
+un detalle, un suspiro, un mensaje,
+una razón para que también vos sientas
+esas mariposas que siento yo por ti.
+
+Como te has convertido en mi libro favorito
+quiero leerte cada día
+Quiero aprender tus silencios,
+descubrir qué te hace feliz,
+saber qué palabras hacen brillar tus ojos
+y convertirme en ese hombre
+que consigue que tu corazón lata un poquito más fuerte.
+Quiero conquistarte todos los días,
+hasta que incluso después de mucho tiempo
+todavía me mires y pienses:
+“Este hombre todavía consigue hacerme suspirar”`
+            },
+            {
+                id: 7,
+                title: '03 octubre 11:22am',
+                text: `Mi razón me pidió cuidado,
+mi corazón no quiso escuchar,
+porque cuando te tiene a su lado,
+¿quién le enseña al corazón a razonar?
+
+Me tienes enamorado,
+más de lo que quise admitir,
+con el corazón desarmado
+y sin ninguna intención de huir.
+Ahora apareces en mis pensamientos,
+en mis noches, en cada día,
+y hasta mis más pequeños momentos
+parecen buscar tu compañía.
+
+Me fui perdiendo en tu mirada,
+en tu manera de sonreír,
+y aquella mujer que admiraba
+se volvió imposible de dejar de sentir.
+Primero fue admirarte,
+después pensarte sin razón,
+luego quise acercarme
+y terminaste dentro de mi corazón.
+
+Y en este momento, tú, solo tú, puedes salir de ahí. Nada ni nadie te sacará. Pero tienes la libertad de salir cuando quieras, nada te atará
+Y pues,  No sé qué hiciste conmigo,
+ni en qué momento sucedió,
+pero desde que estás conmigo,
+algo en mi mundo cambió.`
+            },
+            {
+                id: 8,
+                title: '8 octubre 3:07pm',
+                text: `Si me preguntaran que significas para mí. Diré sencillamente que eres esa persona que no quiero que se vaya de mi vida. Que eres quien de manera simple y quizá sin saberlo, hace que mi día estresante y tedioso se convierta en un día especial.
+Diré que eres de esas personas que no hace falta tocarlas para sentirlas cerca. Y que no hace falta besarla para morirse de ganas por ella 🙈`
+            },
+            {
+                id: 9,
+                title: '9 octubre 10:07pm',
+                text: `MI TESORO MÁS PRECIADO ❤️
+No sabes cuánto me costó llegar a ti,
+cuántas veces tuve que guardar lo que sentía,
+cuántas palabras se quedaron dentro de mí
+mientras mi corazón, en silencio, te elegía.
+
+Conquistarte no fue cuestión de suerte,
+ni de decir palabras bonitas al pasar;
+fue aprender a admirarte de tal manera
+que cada día te quisiera conocer un poco más.
+
+Tu misterio me invitaba a descubrirte,
+tu inteligencia me enseñaba a admirar,
+y cuanto más encontraba detrás de tus ojos,
+más difícil me resultaba dejarte de pensar.
+
+Y ahora que la vida me permite acercarme,
+ahora que puedo disfrutar de tu presencia,
+hay algo que quisiera pedirle al tiempo:
+que me regale muchos instantes a tu lado
+y que no nos falten motivos para sonreír.
+
+Porque después de tanto desear conocerte,
+no quiero que la costumbre nos robe la emoción;
+quiero celebrar tus días buenos,
+abrazar con ternura tus días difíciles
+y aprender a cuidar lo que siente tu corazón.
+
+No quiero prometerte un cielo sin tormentas,
+ni decir que siempre sabré qué hacer;
+quiero tener la voluntad de escucharte,
+la paciencia de comprenderte
+y la humildad de aprender a quererte cada vez mejor.
+
+Quiero hacerte feliz en las cosas pequeñas,
+en una palabra, una risa, un detalle inesperado;
+ser ese pensamiento que te dibuje una sonrisa
+y ese cariño al que puedas volver
+cuando el mundo te haya cansado.
+
+¿Y sabes qué es lo que más temo?
+No es que un día cambien las estaciones,
+sino no haber sabido cuidar suficientemente
+uno de los encuentros más hermosos
+que me ha regalado la vida. El encuentro contigo
+
+Porque llegar a ti fue una historia de paciencia,
+pero tenerte cerca es un regalo que quiero honrar;
+y si algo he aprendido en este camino,
+es que aquello que tanto nos cuesta encontrar
+merece mucho más que el simple hecho de conquistar.
+
+Tú eres mi tesoro más preciado, Andrea,
+no porque pueda llamarte mía,
+sino porque lo que despiertas en mí
+tiene un valor que no se compra ni se mide.
+
+Y si el tiempo me concede el privilegio
+de seguir compartiendo contigo esta historia,
+quiero vivirla sin dar por sentado ningún instante,
+quererte con hechos, hacerte feliz con detalles
+y guardar cada recuerdo como una pequeña joya.
+
+Porque después de todo lo que sentí para llegar a ti,
+no quiero limitarme a decir que tuve la suerte de encontrarte;
+quiero que, cuando mires hacia atrás,
+también puedas sonreír y sentir
+que fue hermoso dejarme acercarme.
+
+Me costó conquistar tu atención,
+me enamoró descubrir tu esencia
+y hoy solo deseo una cosa:
+que cada instante a mi lado te haga sentir
+tan especial como tú te has vuelto para mí. ❤️`
+            },
+            {
+                id: 10,
+                title: '12 octubre 9:59pm',
+                text: `Andrea, ni siquiera lejos pude dejar de pensarte… ❤️
+Estos dos días me escapé de la rutina,
+quise regalarle a mi mente un poco de libertad,
+cambiar de ambiente, respirar otros aires,
+dejar que el tiempo pasara sin preocuparme por nada.
+
+Pero hay algo que no pude dejar atrás, algo que viajó conmigo a cada lugar,que apareció en mis silencios,
+que se metió en mis pensamientosy que ni por un instante me permitió olvidarte.
+Eras tú, Andrea… siempre tú.
+Y entonces comprendí algo que me hizo sonreír:
+puedo alejarme de todo por un par de días,pero no puedo alejarme de ti porque, sin darme cuenta,
+te has convertido en parte de mí.
+
+Me gustas demasiado, mujer.
+Mucho más de lo que imaginé al principio, mucho más de lo que mi razón puede explicar,mucho más de lo que yo mismo esperaba sentir.
+
+Te pienso y siento esa extraña dulzura de llevarte conmigo a cada instante, de imaginarte cerca, de querer compartir contigo hasta las cosas más sencillas,
+de sentirte tan presenteaunque mis manos todavía no puedan abrazarte.
+
+Y hay algo que me sorprende de todo esto:
+nunca había querido a alguien de esta manera, nunca había sentido que una voz, unas palabras o la presencia virtual de una persona
+pudieran acercarse tanto a mi corazón.
+
+No sé cómo lo hiciste, Andrea.
+No sé en qué momento cruzaste esa distancia que existe entre una pantalla y los sentimientos, ni cuándo dejaste de ser alguien que me gustaba para convertirte en alguien que me importa tanto.
+
+Tampoco sé adónde nos llevará este sentimiento, qué nos espera más adelante ni qué nombre tendrá nuestra historia con el tiempo.
+
+Pero sí sé lo que me está pasando hoy:
+me haces falta incluso cuando estoy ocupado, te pienso incluso cuando intento distraerme y me descubro sonriendo por el simple hecho de saber que existes en mi vida.
+
+A veces siento que mi corazón ya te hizo un lugar que mi razón todavía intenta comprender.
+
+Y aunque sé que la vida tiene sus propios caminos, no quiero negar lo bonito que es sentirte, ni esconder las ganas que tengo de seguir descubriéndote.
+
+Andrea, si estos dos días me enseñaron algo, es que hay personas de las que uno puede alejarse físicamente, pero a las que el corazón no sabe dejar atrás.
+
+Y tú eres esa persona para mí.
+Mañana, cuando leas estas palabras, quizá yo ya esté haciendo cualquier cosa, pero quiero que sepas que, mientras tú lees, hay una parte de mí que quisiera estar a tu lado, mirarte a los ojos, acariciarte el rostro y decirte sin una pantalla de por medio lo mucho que me gustas.
+
+No sé qué seremos mañana, pero hoy me nace elegirte, pensarte, seguir conquistándote y descubrir
+hasta dónde puede llegar esto que sentimos.
+
+Y si algún día la vida nos permite encontrarnos y tenernos frente a frente, quiero mirarte a los ojos y sonreír, porque por fin podré abrazar a esa mujer que durante tanto tiempo abracé con mis pensamientos.
+
+Qué cosa tan extraña y tan hermosa la mía: todavía no puedo abrazarte cuando te extraño, pero ya hay días en los que mi corazón siente que su lugar favorito es dondequiera que estés tú.
+Buenos días, mi Andrea. ❤️
+Hoy también despertará mi corazón pensando en ti.`
+            },
+            {
+                id: 11,
+                title: '13 octubre 10:35 am audio.',
+                text: `Andrea, si pudieras verte por un instante a través de mis ojos, entenderías por qué sonrío cuando apareces y por qué, incluso cuando no estás, hay una parte de mí que sigue contigo. ❤️
+
+No sé qué magia escondes en tu manera de ser, pero tienes ese don tan tuyo de convertir un instante cualquiera en uno que quisiera repetir mil veces.
+
+Y si alguna vez te preguntas qué lugar ocupas en mi corazón, recuerda esto: no eres solamente alguien que me gusta, eres esa personita que, sin proponérselo, ha conseguido hacer más bonitos mis días. 🥰
+
+Ojalá la vida me permita regalarte muchas sonrisas, ser motivo de alguna de tus alegrías y demostrarte, con pequeños detalles, que hay sentimientos que no necesitan hacer ruido para ser inmensos.
+
+Porque si conquistar tu atención fue una aventura, descubrir cada día una nueva razón para quererte es el regalo más dulce que me pudo dar la vida. 💖`
+            },
+            {
+                id: 12,
+                title: '14 octubre 9:29pm',
+                text: `Y si me amas a tu manera,
+no quisiera cambiarte ni un poquito;
+prefiero aprender tu lenguaje,
+descifrar tus gestos y cuidar tus cariñitos.
+
+Ámame a tu ritmo, MI bonita,
+con tus ocurrencias y tu dulce espontaneidad;
+que yo iré descubriendo tus formas de quererme
+y disfrutando contigo cada pequeña felicidad. 💕`
+            },
+            {
+                id: 13,
+                title: '16 octubre 9:06pm',
+                text: `Hoy también te amo, Andrea,
+aunque la distancia nos separe,
+porque hay algo en tus palabras
+que consigue que mi corazón te abrace.
+
+Cierto, estás lejos de mis manos,
+pero tan cerca de mis pensamientos,
+que basta leerte un par de líneas
+para sentirte aquí, entre mis sentimientos.
+
+Tienes esa manera tan tuya de llegarme,
+de tocar en mí lo que nadie más alcanza;
+y yo, que creía conocer mis emociones,
+me descubro enamorado sin medida y sin distancia.
+
+Y sí, confieso que te siento mía,
+pero no como quien cree tenerte asegurada,
+sino como quien ha encontrado un tesoro
+y sabe que su belleza merece ser cuidada.
+
+Porque no quiero acostumbrarme a tus te quieros,
+ni dar por hecho tus palabras y tu cariño;
+quiero seguir descubriéndote despacio,
+como quien contempla por primera vez algo divino.
+
+Quiero conquistarte cada día,
+con una palabra nueva, un detalle, una sonrisa;
+sorprenderte cuando menos lo esperes
+y seguir enamorándote sin ninguna prisa.
+
+Que nunca nos falten las ganas de buscarnos,
+ni la ilusión de tener algo por descubrir;
+que aun después de muchos días compartidos,
+sigamos encontrando razones para sonreír.
+
+Y si algún día la rutina se acerca,
+quiero que nos encuentre inventando maneras
+de recordarnos por qué nos elegimos,
+de volver a mirarnos con la emoción de la primera vez.
+
+Porque enamorarme de ti no fue llegar a una meta,
+ni conquistarte significa dejar de intentar;
+si un día tuve el privilegio de acercarme a tu corazón,
+quiero ganarme cada día el privilegio de quedarme en él.
+
+Así que hoy también te amo, Andrea,
+con esta forma tan mía de sentirte cerca;
+con el corazón lleno de ti
+y con las ganas intactas de seguir descubriéndote.
+
+Y aunque hoy te sienta mía en mis sentimientos,
+nunca quiero que mi amor se convierta en costumbre:
+quiero seguir eligiéndote con ilusión,
+cuidando lo nuestro con ternura
+y enamorándome de ti incluso en los días más simples.
+
+Porque hoy también te amo, mi niña bonita,
+y si mañana la vida nos regala otro encuentro,
+quiero volver a conquistarte desde el principio,
+como si fuera la primera vez que te digo
+que eres tú quien hace latir así mi corazón. ❤️`
+            },
+            {
+                id: 14,
+                title: '19 octubre 3:01 pm',
+                text: `Me tienes pensando en ti sin proponérmelo,
+sonriendo cuando te vuelvo a leer;
+y aunque quisiera explicarte lo que me pasa,
+¡ni yo mismo lo termino de entender! 🥰
+
+Y es que no se trata solamente de gustarme,
+ni de una emoción que mañana se irá;
+es que cuanto más descubro de ti, Andrea,
+más razones encuentra mi corazón para amar.
+
+Así que no lo dudes, mi cielo,
+ni por un segundo vayas a pensar:
+te amo, me encantas y estoy todito tragado…
+¡y cada día me gustas un poquito más! 💖
+Y mira, aunque estés lejos, cerquita de mí siempre estás. 💖`
+            },
+            {
+                id: 15,
+                title: '29 octubre 9:28pm',
+                text: `❤️No le temas al amor ❤️
+
+No quiero que tengas que aprender a quererme menos
+para que tus emociones dejen de asustarte,
+ni que busques dónde acomodar tus ganas de mí
+como si tu cariñño fuera demasiado
+para el espacio que tengo en mi vida.
+
+Sé que hay horas en las que me ausento,
+que el silencio se alarga
+y que un mensaje mío, tan pequeño,
+podría aliviarte el corazón.
+
+Y quisiera que supieras algo:
+también yo te busco cuando el mundo me pesa;
+incluso en mis días de mayor cansancio,
+he pensado que hablar contigo
+sería una manera de encontrar la calma.
+
+Porque no eres una interrupción en mis días,
+ni una obligación pendiente,
+ni alguien a quien quiero solamente
+cuando me sobra tiempo.
+
+Eres esa persona
+con la que quisiera compartir hasta mis silencios,
+a quien me nace contarle mis días
+y en cuyos brazos —aunque sean palabras en una pantalla—
+mi corazón aprende a descansar.
+
+No siempre podré estar a la hora que quisieras,
+pero nunca confundas mis horas ocupadas
+con un corazón que se olvida de ti.
+
+Y, por favor, no te castigues por sentir,
+no te llames intensa como si fuera un defecto;
+quizá tu corazón solo está aprendiendo
+a vivir algo que no esperaba sentir así.
+
+Yo no quiero que dejes de extrañarme,
+solo quisiera que, cuando no me encuentres,
+recuerdes que sigo aquí,
+que mis responsabilidades pueden llevarme lejos un momento,
+pero no cambian el lugar que tienes en mí.
+
+No tienes que competir con mi tiempo, Andrea,
+ni encontrar la manera perfecta de caber en mis días.
+Quiero que encuentres en mi amor la tranquilidad
+de saber que tienes un lugar en mi vida.❤️
+
+Y si alguna vez mis silencios te duelen,
+recuerda esto, mi niña:
+hay momentos en los que no puedo escribirte,
+pero no por eso dejo de quererte;
+momentos en los que mis manos están ocupadas,
+mientras mi corazón,
+sin hacer ruido,
+sigue eligiéndote.
+
+Te amo, Andrea.
+Y no quiero que amarme te quite la paz;
+quiero que, poco a poco,
+este amor que nos está pasando
+sea también el lugar
+donde ambos podamos encontrarla.❤️
+
+Duerme, mi Andrea, y deja al silencio descansar;
+que mis besos te acompañen donde mis brazos no pueden llegar.
+Que la noche te acaricie y te devuelva la calma,
+mientras yo, aun lejos de ti, te abrazo con el alma.
+Buenas noches, mi niña; si sueñas con el amor,
+que me encuentres en tus sueños, amándote como hoy. ❤️`
+            },
+            {
+                id: 16,
+                title: '5 Noviembre 8:51 pm',
+                text: `Este escrito lo titulé: Andrea, dueña de mi corazón
+
+Hoy, como cada jueves,
+mientras reviso los trabajos de mis estudiantes,
+me regalo un instante entre tantas obligaciones
+para hacer lo que más disfruto:
+dedicarle unos versos a la mujer que habita mis pensamientos.
+
+Quizás ellos nunca sepan
+que, entre páginas, respuestas y correcciones,
+hay un corazón que se distrae pensando en ti;
+que mientras reviso lo que otros escriben,
+el mío encuentra siempre nuevas palabras
+para decirte cuánto te ama.
+
+Esta semana ha sido especialmente feliz,
+de esas que quisiera guardar en algún rincón del tiempo
+para volver a vivirlas cuando te extrañe.
+Y si algo deseo es que vengan muchas más,
+que nunca nos falten motivos para sonreír,
+ni ganas de seguir descubriéndonos.
+
+Quiero que sepas algo, mi nenita:
+no tengas miedo de que algún día me canse de ti,
+de tus ocurrencias, de tus emociones,
+de esa manera tan tuya de quererme
+que poco a poco también se ha vuelto parte de mí.
+
+No eres una emoción pasajera,
+ni una ilusión que pierde brillo con los días.
+Corres por mis venas como la sangre que me da vida,
+estás en mis pensamientos con una naturalidad
+que ya no sabría explicar.
+
+Y si el tiempo me concediera mil oportunidades,
+mil veces encontraría una manera de enamorarte;
+porque no quiero que la costumbre nos robe la magia,
+ni que los días conviertan en rutina lo extraordinario.
+
+Quiero seguir conquistándote,
+sorprenderte, provocarte sonrisas,
+encontrar nuevas formas de decirte
+lo que mi corazón ya no sabe callar.
+
+No temas perder el encanto que tienes para mí, Andrea.
+Eres mi tesoro más preciado,
+y hay tesoros que uno no deja de admirar
+por el simple hecho de tenerlos cerca;
+al contrario, aprende cada día
+a valorar más la fortuna de encontrarlos.
+
+Hoy es jueves, mi amor,
+y entre tantos asuntos por resolver,
+mi corazón volvió a hacer lo que mejor sabe:
+encontrar un motivo para escribirte
+y una razón más para seguir enamorándome de ti.
+
+Te amo, NENA.
+Y mañana, si es posible,
+volveré a elegirte con la misma ilusión. ❤️`
+            },
+            {
+                id: 17,
+                title: '12 Noviembre 8:25pm',
+                text: `❤️ AMOR, NO GUARDES TUS TRISTEZAS EN SILENCIO ❤️
+
+Ayer la tarde se vistió de tristeza,
+y algo en mi corazón se quedó sin luz, no porque nuestro amor perdiera su belleza,
+sino porque sentí que algo te dolía
+y no pude compartir ese dolor contigo.
+
+Me entristeció saber, amor de mi vida, que guardaste tus emociones para ti,
+que mientras tu alma libraba una batalla, yo, que tanto te amo,
+no sabía lo que sucedía dentro de ti.
+
+Quisiera que entendieras, mi cielo,
+que para mí nada tuyo es insignificante, que no existen penas demasiado pequeñas,
+ni sentimientos que carezcan de importancia, cuando nacen de tu corazón y pueden robarnos la calma.
+
+Si algo te duele, quiero saberlo,
+si algo te inquieta, quiero escucharlo, si una lágrima amenaza con caer de tus ojos,
+quiero estar cerca para acompañarte, y si las palabras no logran salir, quiero que encuentres paz entre mis brazos.
+
+Porque amarte no es solamente compartir tus sonrisas, es también abrazar tus tristezas,
+comprender tus silencios
+y caminar contigo cuando la vida pesa.
+
+No quiero que confundas mi preocupación con el deseo de invadir tus pensamientos.
+Solo quiero que sepas, amor mío,
+que tu tranquilidad también es parte de mis sueños.
+
+No tienes que ser fuerte todo el tiempo, ni esconder tus temores para protegerme.
+El amor que siento por ti no se debilita cuando me muestras tus fragilidades; al contrario, se hace más profundo cuando me permites conocer tus verdades.
+
+Confía en mí, mi amor. No porque tenga respuestas para todo, ni porque pueda resolver cada dificultad, sino porque tengo un corazón dispuesto a escucharte sin juzgarte, a comprenderte sin reprocharte y a amarte incluso en medio de la adversidad.
+
+Y si algo afecta tu corazón, también merece un lugar en el mío, porque desde que decidí amarte, tus alegrías dejaron de ser solo tuyas, y tus tristezas no tienen por qué encontrarte siempre a solas.
+
+Quiero que nuestro amor sea ese refugio donde podamos hablar sin miedo, donde ninguna preocupación sea pequeña y ningún sentimiento tenga que esconderse.
+
+Ayer me dolió tu silencio, pero hoy quiero regalarte una certeza:
+no deseo una historia sin dificultades, deseo una historia en la que nunca tengamos que enfrentarlas solos.
+
+Te amo, mi vida.
+Te amo en tus días de sol y también cuando tu cielo se nubla.
+Te amo cuando ríes, cuando dudas, cuando tienes fuerzas
+y cuando sientes que te faltan.
+
+Y si alguna vez no sabes cómo empezar, solo toma mi mano y dime: «Amor, hay algo que me preocupa».
+Te prometo que escucharé,
+porque nada que toque tu corazón
+será jamás demasiado pequeño para el mío.
+
+Te amo, y más que conocer tus alegrías, quiero tener el privilegio de que confíes en mí también tus tristezas. ❤️`
+            },
+            {
+                id: 18,
+                title: '16 Noviembre 9:46am',
+                text: `TE EXTRAÑÉ
+Fueron cuatro días sin tenerte como quisiera,
+cuatro días en los que mi tiempo no obedecía a mis ganas,
+en los que intenté encontrar momentos para acercarme a ti,
+aunque las circunstancias no siempre me lo permitieran.
+
+Quise escribirte más, hablarte más, sentirte cerca,
+pero no siempre pude hacer coincidir mis deseos con el tiempo.
+Y aunque procuré que mi ausencia no fuera tan grande,
+hubo momentos en los que me faltaste más de lo que imaginaba.
+
+Te extrañé en los pequeños instantes,
+en esas conversaciones que quedaron pendientes,
+en las cosas que hubiera querido contarte
+y en las ganas de encontrarte al final de cada jornada.
+
+Y entonces comprendí algo que quizá ya sabía,
+pero que estos días volvieron imposible ignorar:
+no es simplemente que me guste hablar contigo,
+es que tu presencia se ha vuelto parte de mi felicidad.
+
+Porque cuando alguien hace tanta falta,
+uno descubre la dimensión que ocupa en su vida.
+Y tú, Andrea, me haces falta de una manera
+que no consigo explicar con palabras sencillas.
+
+Estos cuatro días no me hicieron olvidar lo que siento;
+me hicieron sentirlo todavía más profundamente.
+Me recordaron que no quiero acostumbrarme a tu ausencia,
+sino seguir encontrando motivos para buscar tu presencia.
+
+Te amo, Andrea.
+Y después de estos cuatro días,
+si algo tengo todavía más claro,
+es que no solamente quiero tenerte en mis días:
+quiero seguir haciéndote parte de mi vida. ❤️`
+            },
+            {
+                id: 19,
+                title: '26 Noviembre 9:00pm',
+                text: `Andrea, mi dulce tentación
+
+Mi amor, me he robado unos minutos
+para entregarte un puñado de versos
+y recordarte quién es la culpable
+de tantas sonrisas que se me escapan sin razón.
+
+Mientras reviso los trabajos de mis estudiantes,
+mi pensamiento parece tener vida propia:
+se distrae con tus ojos,
+se pierde imaginando tu sonrisa
+y termina, como siempre,
+sentándose en el rincón de mi corazón donde habitas.
+
+¡Qué bonita manera tienes de desordenarme la vida!
+Tú, que puedes estar tan lejos
+y aun así conseguir que te sienta cerquita;
+tú, que con unas cuantas palabras
+puedes convertir un día cualquiera
+en uno de esos que quisiera repetir.
+
+Quiero seguir enamorándote, mi niña,
+no por temor a que olvides cuánto te amo,
+sino porque me encanta conquistarte;
+inventar motivos para sonrojarte,
+robarte una sonrisa en medio de tus días
+y recordarte que todavía me provocas mariposas.
+
+Y no te acostumbres demasiado a mis poemas,
+porque pienso seguir sorprendiéndote;
+todavía me quedan muchos besos por imaginar,
+muchos piropos que decirte al oído
+y demasiadas ganas de hacerte sentir
+la mujer más consentida de mis pensamientos.
+
+Si supieras lo que provocas en mí,
+entenderías por qué tu nombre aparece
+incluso cuando no estoy intentando pensarte.
+Es que ya no eres solamente alguien a quien amo:
+eres esa alegría que se me instala en el pecho
+y esa travesura bonita que me acompaña durante el día.
+
+Así que sonríe, preciosa,
+que hoy también tienes a un hombre enamorado
+buscando las palabras más bonitas
+para recordarte lo afortunado que se siente.
+
+Y si alguna vez te preguntas
+si todavía me haces suspirar,
+no te preocupes por la respuesta:
+sigues teniendo el talento de enamorarme,
+de inquietarme el corazón
+y de hacer que quiera besarte
+mucho más de lo que estos versos se atreven a contar.
+
+Te amo, Andrea,
+mi tesoro, mi debilidad y mi más bonita casualidad.
+Y mientras existan jueves en mi calendario,
+siempre encontraré un momento
+para escribirte y volver a enamorarte. ❤️`
+            },
+            {
+                id: 20,
+                title: '04 Noviembre 7:39am',
+                text: `Andrea, mi estrella fugaz:
+Mi Estrellita, me encata buscar un instante para ti.
+Porque hay algo que nunca quiero dejar de hacer:
+encontrar nuevas palabras para enamorarte.
+
+Esta semana me regalaste algo muy bonito:
+me abriste una puerta de tu historia,
+me permitiste mirar un poco más allá de tu sonrisa
+y conocer recuerdos de una infancia
+que todavía guarda algunas tristezas.
+
+Quisiera que supieras que recibo tu confianza con ternura,
+que no necesito que escondas tus heridas para quererme,
+que también quiero conocer tus días difíciles,
+tus recuerdos, tus nostalgias
+y esas pequeñas partes de ti que no todos conocen.
+
+Me hablaste de alguien a quien quisiste mucho,
+de esa persona amable que dejó una huella en tu vida,
+y me contaste que seguramente habría sido un gran amigo mío,
+porque compartíamos algo tan sencillo y hermoso
+como el gusto por sentarnos frente al agua
+y esperar pacientemente que los peces nos sorprendieran.
+
+Me habría gustado conocerlo, lo confieso;
+quizá habríamos compartido más de una jornada de pesca,
+y seguramente, entre historias y risas,
+habríamos terminado hablando de ti.
+
+También me contaste de Vanesa,
+de esa amiga a quien le confiaste algo de nosotros,
+y me hizo sonreír imaginarte diciéndole
+que este hombre te encanta.
+No sabes cuánto me alegra saber
+que mi nombre también encuentra un lugar
+en esas conversaciones que guardas con cariño.
+
+Y hay algo que no quiero pasar por alto:
+sé que te dolieron mi domingo y mi lunes ausentes,
+que me buscaste y seguramente me extrañaste.
+Créeme, mi niña, nunca quisiera que mis silencios
+te hicieran sentir que te quiero menos.
+
+A veces las circunstancias me apartan de la pantalla,
+pero no quisiera que confundieras esas horas
+con una distancia del corazón.
+No siempre puedo estar tan cerca como deseo,
+pero sigo teniendo las mismas ganas de ti,
+la misma ilusión de encontrarte
+y el mismo amor con el que cada día te elijo.
+
+Y ahora quiero detenerme en algo que me dijiste:
+que cuando miras el cielo ya no lo ves igual,
+porque de alguna manera piensas en mí.
+
+¡Ay, Andrea! Si supieras lo que significa eso para mí...
+Yo que un día te llamé mi estrella fugaz,
+porque te admiraba como se admiran las estrellas:
+con la fascinación de quien contempla su belleza
+sin esperar siquiera que ellas reparen en su mirada.
+
+Nunca imaginé que aquella estrella
+terminaría cambiando también mi manera de mirar el cielo,
+que aquella mujer a quien admiraba desde lejos
+llegaría a ocupar un lugar tan cercano en mi corazón.
+
+Y ahora resulta que cuando tú miras hacia arriba
+también encuentras un poquito de mí.
+¡Qué travesura tan hermosa la del amor!
+Yo te regalé una estrella como metáfora
+y tú terminaste convirtiéndote en mi universo favorito.
+
+Así que, cuando esta noche mires el cielo,
+recuerda que aquí hay alguien que también te contempla,
+aunque no siempre pueda hacerlo desde tu lado;
+alguien que sigue encontrando en tus ojos
+una de sus constelaciones preferidas.
+
+No tengas dudas, mi preciosa Andrea:
+te amo en tus sonrisas y en tus nostalgias,
+en tus ocurrencias y en tus momentos de silencio,
+en la mujer que todos pueden admirar
+y en esa niña de tu historia
+que todavía merece muchos abrazos.
+
+Y si alguna vez vuelves a preguntarte
+si aquella estrella fugaz sigue siendo especial para mí,
+mira al cielo y recuerda:
+las estrellas no pierden su belleza porque pase el tiempo,
+y mi corazón no pierde las ganas de admirarte
+solo porque ya te haya encontrado.
+
+Te amo, mi niña bonita.
+Y si alguna fortuna me concedió la vida,
+fue que aquella estrella que tanto admiraba
+terminara iluminando también mis días. 🥰🥰`
+            }
+        ];
+
+        const STORAGE_KEY = 'andromeda_20_stars_dedicatoria_v2';
+        let starsData = [];
+
+        /**
+         * Carga los datos de las 20 estrellas desde los valores por defecto o almacenamiento seguro.
+         */
+        function loadStarsData() {
+            let savedMap = {};
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        parsed.forEach((item, idx) => {
+                            if (item && typeof item === 'object') {
+                                savedMap[idx + 1] = item;
+                            }
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('No se pudo leer localStorage:', e);
+            }
+
+            starsData = Array.from({ length: 20 }, (_, i) => {
+                const id = i + 1;
+                const hardcoded = DEFAULT_DEDICATORIAS.find(d => d.id === id);
+                if (hardcoded) {
+                    return {
+                        id,
+                        title: hardcoded.title,
+                        text: hardcoded.text,
+                        released: false
+                    };
+                }
+                const savedItem = savedMap[id];
+                return {
+                    id,
+                    title: (savedItem && savedItem.title) ? savedItem.title : `Estrella #${id}`,
+                    text: (savedItem && savedItem.text !== undefined)
+                        ? savedItem.text
+                        : `Dedicatoria de la Estrella #${id}.`,
+                    released: false
+                };
+            });
+            persistStarsData();
+        }
+
+        /**
+         * Guarda el estado de las 20 estrellas en localStorage de forma segura.
+         */
+        function persistStarsData() {
+            try {
+                const payload = JSON.stringify(starsData.map(s => ({
+                    id: s.id,
+                    title: s.title,
+                    text: s.text
+                })));
+                localStorage.setItem(STORAGE_KEY, payload);
+            } catch (e) {
+                console.warn('No se pudo guardar el respaldo de estrellas:', e);
+            }
+        }
+
+        // ==========================================
+        // TEXTURAS PROCEDURALES PARA REALISMO 3D
+        // ==========================================
+
+        /**
+         * Genera una textura radial suave para partículas estelares, polvo y nebulosas.
+         */
+        function createSoftParticleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            grad.addColorStop(0.25, 'rgba(255, 255, 255, 0.85)');
+            grad.addColorStop(0.6, 'rgba(255, 255, 255, 0.25)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Genera una textura de estrella con rayos de difracción en cruz y diagonales.
+         */
+        function createStarSpriteTexture(coreColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const cx = 128, cy = 128;
+
+            const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 56);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.14, coreColor);
+            grad.addColorStop(0.38, 'rgba(255, 255, 255, 0.28)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 256);
+
+            const drawRay = (length, thickness, angle, alpha) => {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                const flareGrad = ctx.createLinearGradient(-length, 0, length, 0);
+                flareGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                flareGrad.addColorStop(0.35, `rgba(255, 255, 255, ${alpha * 0.35})`);
+                flareGrad.addColorStop(0.5, `rgba(255, 255, 255, ${alpha})`);
+                flareGrad.addColorStop(0.65, `rgba(255, 255, 255, ${alpha * 0.35})`);
+                flareGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = flareGrad;
+
+                ctx.beginPath();
+                ctx.moveTo(-length, 0);
+                ctx.quadraticCurveTo(0, -thickness, length, 0);
+                ctx.quadraticCurveTo(0, thickness, -length, 0);
+                ctx.fill();
+                ctx.restore();
+            };
+
+            drawRay(122, 3.2, 0, 1.0);
+            drawRay(122, 3.2, Math.PI / 2, 1.0);
+            drawRay(52, 1.6, Math.PI / 4, 0.55);
+            drawRay(52, 1.6, -Math.PI / 4, 0.55);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // ==========================================
+        // INICIALIZACIÓN DE LA ESCENA THREE.JS
+        // ==========================================
+
+        /**
+         * Inicializa escena, cámara, renderizador, cosmos y galaxia de Andrómeda.
+         */
+        function init() {
+            loadStarsData();
+
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x020206, 0.0012);
+
+            camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 2000);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x020206, 1);
+            container.appendChild(renderer.domElement);
+
+            // Inclinación característica de Andrómeda vista desde la Tierra
+            galaxyGroup = new THREE.Group();
+            galaxyGroup.rotation.x = 0.58;
+            galaxyGroup.rotation.z = -0.32;
+            scene.add(galaxyGroup);
+
+            createBackgroundCosmos();
+            createAndromedaGalaxy();
+            create20InteractiveStars();
+            setupEvents();
+        }
+
+        /**
+         * Crea el fondo estelar, estrellas brillantes de campo y nebulosas lejanas.
+         */
+        function createBackgroundCosmos() {
+            const count = 16000;
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(count * 3);
+            const cols = new Float32Array(count * 3);
+
+            const palette = [
+                new THREE.Color('#ffffff'),
+                new THREE.Color('#cfe2ff'),
+                new THREE.Color('#fff4d6'),
+                new THREE.Color('#ffd9b3'),
+                new THREE.Color('#e2e8f0')
+            ];
+
+            for (let i = 0; i < count; i++) {
+                const r = 180 + Math.random() * 1200;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+
+                pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                pos[i * 3 + 2] = r * Math.cos(phi);
+
+                const c = palette[Math.floor(Math.random() * palette.length)].clone();
+                const brightness = Math.pow(Math.random(), 1.6) * 0.85 + 0.15;
+                c.multiplyScalar(brightness);
+                cols[i * 3] = c.r;
+                cols[i * 3 + 1] = c.g;
+                cols[i * 3 + 2] = c.b;
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+            const mat = new THREE.PointsMaterial({
+                size: 1.5,
+                map: createSoftParticleTexture(),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.92,
+                depthWrite: false
+            });
+
+            scene.add(new THREE.Points(geo, mat));
+
+            const brightCount = 140;
+            const brightTex = createStarSpriteTexture('#ffffff');
+            const brightColors = [0xffffff, 0xffe8c2, 0xdbeafe, 0xfef3c7];
+
+            for (let i = 0; i < brightCount; i++) {
+                const r = 210 + Math.random() * 680;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: brightTex,
+                    color: brightColors[i % brightColors.length],
+                    transparent: true,
+                    opacity: 0.45 + Math.random() * 0.45,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                }));
+                sprite.position.set(
+                    r * Math.sin(phi) * Math.cos(theta),
+                    r * Math.sin(phi) * Math.sin(theta),
+                    r * Math.cos(phi)
+                );
+                const s = 4 + Math.random() * 7;
+                sprite.scale.set(s, s, 1);
+                scene.add(sprite);
+            }
+
+            const deepNebCount = 260;
+            const deepNebGeo = new THREE.BufferGeometry();
+            const deepNebPos = new Float32Array(deepNebCount * 3);
+            const deepNebCol = new Float32Array(deepNebCount * 3);
+            const deepPalette = [
+                new THREE.Color('#1e293b'),
+                new THREE.Color('#1e3a5f'),
+                new THREE.Color('#2d1f3d'),
+                new THREE.Color('#3b2820')
+            ];
+
+            for (let i = 0; i < deepNebCount; i++) {
+                const r = 320 + Math.random() * 650;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+
+                deepNebPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                deepNebPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                deepNebPos[i * 3 + 2] = r * Math.cos(phi);
+
+                const nc = deepPalette[i % deepPalette.length];
+                deepNebCol[i * 3] = nc.r;
+                deepNebCol[i * 3 + 1] = nc.g;
+                deepNebCol[i * 3 + 2] = nc.b;
+            }
+
+            deepNebGeo.setAttribute('position', new THREE.BufferAttribute(deepNebPos, 3));
+            deepNebGeo.setAttribute('color', new THREE.BufferAttribute(deepNebCol, 3));
+
+            const deepNebMat = new THREE.PointsMaterial({
+                size: 160,
+                map: createSoftParticleTexture(),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.14,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            scene.add(new THREE.Points(deepNebGeo, deepNebMat));
+        }
+
+        /**
+         * Construye la estructura de Andrómeda: bulbo central, disco espiral, bandas de polvo y galaxias satélites.
+         */
+        function createAndromedaGalaxy() {
+            const starCount = 72000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+
+            const maxRadius = 64;
+
+            const cCoreWhite = new THREE.Color('#fffdf7');
+            const cBulgeCream = new THREE.Color('#f5d7a1');
+            const cInnerOchre = new THREE.Color('#c89d6c');
+            const cDiskSilverBlue = new THREE.Color('#b8c9e6');
+            const cOuterSteelBlue = new THREE.Color('#7c98c7');
+            const cSubtleHII = new THREE.Color('#d47a8c');
+
+            for (let i = 0; i < starCount; i++) {
+                const isBulge = i < starCount * 0.24;
+                let radius, angle, yPos;
+
+                if (isBulge) {
+                    const u = Math.pow(Math.random(), 2.4);
+                    radius = u * 26;
+                    angle = Math.random() * Math.PI * 2;
+                    const flatten = 0.42;
+                    const sphereTheta = Math.acos(2 * Math.random() - 1);
+                    positions[i * 3] = radius * Math.sin(sphereTheta) * Math.cos(angle);
+                    positions[i * 3 + 1] = radius * Math.cos(sphereTheta) * flatten;
+                    positions[i * 3 + 2] = radius * Math.sin(sphereTheta) * Math.sin(angle);
+                } else {
+                    const rNorm = Math.pow(Math.random(), 1.15);
+                    radius = 6 + rNorm * (maxRadius - 6);
+
+                    const armIndex = i % 2;
+                    const baseArmAngle = armIndex * Math.PI;
+                    const subtleTwist = Math.log(radius / 5.5) * 1.45;
+                    const ringModulation = Math.sin(rNorm * Math.PI * 3.5) * 0.45;
+                    const scatter = (Math.random() - 0.5) * 2.65 + ringModulation;
+
+                    angle = baseArmAngle + subtleTwist + scatter;
+
+                    const warp = Math.sin(angle) * Math.pow(rNorm, 2.5) * 1.4;
+                    const thickness = (1.6 * Math.exp(-rNorm * 1.5) + 0.35);
+                    yPos = (Math.random() - 0.5) * thickness * (0.5 + Math.random()) + warp;
+
+                    positions[i * 3] = Math.cos(angle) * radius;
+                    positions[i * 3 + 1] = yPos;
+                    positions[i * 3 + 2] = Math.sin(angle) * radius;
+                }
+
+                const rRatio = Math.min(1, radius / maxRadius);
+                const col = new THREE.Color();
+
+                if (rRatio < 0.14) {
+                    col.lerpColors(cCoreWhite, cBulgeCream, rRatio / 0.14);
+                } else if (rRatio < 0.36) {
+                    col.lerpColors(cBulgeCream, cInnerOchre, (rRatio - 0.14) / 0.22);
+                } else {
+                    const rand = Math.random();
+                    if (rand < 0.045 && rRatio > 0.42 && rRatio < 0.85) {
+                        col.copy(cSubtleHII);
+                    } else if (rand < 0.58) {
+                        col.lerpColors(cDiskSilverBlue, cOuterSteelBlue, (rRatio - 0.36) / 0.64);
+                    } else if (rand < 0.84) {
+                        col.lerpColors(cBulgeCream, cDiskSilverBlue, 0.55 + Math.random() * 0.45);
+                    } else {
+                        col.lerpColors(cInnerOchre, cDiskSilverBlue, (rRatio - 0.36) / 0.64);
+                    }
+                }
+
+                const lum = isBulge ? (0.45 + Math.random() * 0.55) : (0.35 + Math.pow(Math.random(), 1.4) * 0.85);
+                col.multiplyScalar(lum);
+
+                colors[i * 3] = col.r;
+                colors[i * 3 + 1] = col.g;
+                colors[i * 3 + 2] = col.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const starMaterial = new THREE.PointsMaterial({
+                size: 0.52,
+                map: createSoftParticleTexture(),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.9,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            galaxyPoints = new THREE.Points(geometry, starMaterial);
+            galaxyGroup.add(galaxyPoints);
+
+            const dustCount = 12000;
+            const dustGeo = new THREE.BufferGeometry();
+            const dustPos = new Float32Array(dustCount * 3);
+            const dustCol = new Float32Array(dustCount * 3);
+
+            for (let i = 0; i < dustCount; i++) {
+                const rNorm = Math.pow(Math.random(), 0.9);
+                const radius = 12 + rNorm * (maxRadius * 0.78);
+                const angle = Math.random() * Math.PI * 2;
+                const yPos = (Math.random() - 0.5) * 0.75;
+
+                dustPos[i * 3] = Math.cos(angle) * radius;
+                dustPos[i * 3 + 1] = yPos;
+                dustPos[i * 3 + 2] = Math.sin(angle) * radius;
+
+                dustCol[i * 3] = 0.08;
+                dustCol[i * 3 + 1] = 0.05;
+                dustCol[i * 3 + 2] = 0.04;
+            }
+
+            dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+            dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+            dustLanesPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+                size: 1.9,
+                map: createSoftParticleTexture(),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.24,
+                depthWrite: false
+            }));
+            galaxyGroup.add(dustLanesPoints);
+
+            const softTex = createSoftParticleTexture();
+            coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: softTex,
+                color: 0xf6dfb8,
+                transparent: true,
+                opacity: 0.7,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            coreGlow.scale.set(30, 22, 1);
+            galaxyGroup.add(coreGlow);
+
+            coreInnerGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: softTex,
+                color: 0xfffef8,
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            coreInnerGlow.scale.set(12, 9.5, 1);
+            galaxyGroup.add(coreInnerGlow);
+
+            createSatelliteGalaxy(-28, 3.2, 24, 5.2, 0xf2dfc2);
+            createSatelliteGalaxy(38, -4.5, -34, 7.5, 0xd8e2f3);
+        }
+
+        /**
+         * Crea una galaxia satélite elíptica acompañante.
+         */
+        function createSatelliteGalaxy(x, y, z, size, colorHex) {
+            const count = 1200;
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                const r = Math.pow(Math.random(), 2.2) * size;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                pos[i * 3] = x + r * Math.sin(phi) * Math.cos(theta);
+                pos[i * 3 + 1] = y + r * Math.cos(phi) * 0.65;
+                pos[i * 3 + 2] = z + r * Math.sin(phi) * Math.sin(theta);
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({
+                size: 0.45,
+                map: createSoftParticleTexture(),
+                color: colorHex,
+                transparent: true,
+                opacity: 0.65,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            galaxyGroup.add(new THREE.Points(geo, mat));
+        }
+
+        /**
+         * Crea las 20 estrellas interactivas distribuidas mediante ángulo áureo.
+         */
+        function create20InteractiveStars() {
+            const spriteTex = createStarSpriteTexture('#ffffff');
+
+            for (let i = 0; i < 20; i++) {
+                const progress = i / 19;
+                const radius = 11 + progress * 47;
+                const angle = i * 2.399963229728653;
+
+                const x = Math.cos(angle) * radius;
+                const y = (i % 2 === 0 ? 1 : -1) * (0.9 + Math.sin(i * 1.9) * 0.6);
+                const z = Math.sin(angle) * radius;
+
+                const starHolder = new THREE.Group();
+                starHolder.position.set(x, y, z);
+
+                const sphereGeo = new THREE.SphereGeometry(0.42, 14, 14);
+                const sphereMat = new THREE.MeshBasicMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 1
+                });
+                const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
+                sphereMesh.userData = { starIndex: i };
+                starHolder.add(sphereMesh);
+
+                const spriteMat = new THREE.SpriteMaterial({
+                    map: spriteTex,
+                    transparent: true,
+                    opacity: 1,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const glowSprite = new THREE.Sprite(spriteMat);
+                glowSprite.scale.set(9.5, 9.5, 1);
+                glowSprite.userData = { starIndex: i };
+                starHolder.add(glowSprite);
+
+                galaxyGroup.add(starHolder);
+
+                interactiveStars.push({
+                    index: i,
+                    holder: starHolder,
+                    mesh: sphereMesh,
+                    sprite: glowSprite,
+                    baseScale: 9.5,
+                    phase: i * 0.5,
+                    released: false
+                });
+            }
+        }
+
+        /**
+         * Lanza una estrella fugaz delicada desde la posición mundial de la estrella cerrada.
+         */
+        function launchShootingStar(worldOrigin) {
+            const tailCount = 48;
+            const group = new THREE.Group();
+            const tex = createStarSpriteTexture('#fffaf0');
+            const softTex = createSoftParticleTexture();
+
+            const headSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: tex,
+                color: 0xfff8eb,
+                transparent: true,
+                opacity: 0,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            headSprite.scale.set(4.6, 4.6, 1);
+            group.add(headSprite);
+
+            const tailSprites = [];
+            for (let i = 0; i < tailCount; i++) {
+                const ratio = 1 - i / tailCount;
+                const s = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: softTex,
+                    color: i < 12 ? 0xfff7ed : (i < 28 ? 0xfef3c7 : 0xe0f2fe),
+                    transparent: true,
+                    opacity: 0,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                }));
+                const scale = Math.pow(ratio, 1.35) * 0.95 + 0.08;
+                s.scale.set(scale, scale, 1);
+                group.add(s);
+                tailSprites.push(s);
+            }
+
+            scene.add(group);
+
+            const angle = (Math.random() - 0.5) * 1.1;
+            const directionSign = worldOrigin.x >= 0 ? 1 : -1;
+            const velocity = new THREE.Vector3(
+                (Math.cos(angle) * 8.5 + 3.5) * directionSign,
+                5.2 + Math.random() * 2.4,
+                Math.sin(angle) * 5.5 - 4.2
+            );
+
+            const history = Array.from({ length: tailCount }, () => worldOrigin.clone());
+
+            shootingStars.push({
+                group,
+                headSprite,
+                tailSprites,
+                position: worldOrigin.clone(),
+                velocity,
+                curveAxis: new THREE.Vector3(-directionSign * 0.45, 0.85, -0.35).normalize(),
+                history,
+                life: 0,
+                maxLife: 7.8
+            });
+        }
+
+        // ==========================================
+        // INTERFAZ DE USUARIO Y MODALES
+        // ==========================================
+
+        /**
+         * Expande o colapsa la carta poética superior.
+         */
+        function toggleHeaderDedication() {
+            const body = document.getElementById('sky-dedication-body');
+            if (!body) return;
+            const isExpanded = body.classList.contains('grid-rows-[1fr]');
+            if (isExpanded) {
+                body.classList.remove('grid-rows-[1fr]', 'opacity-100');
+                body.classList.add('grid-rows-[0fr]', 'opacity-0');
+            } else {
+                body.classList.remove('grid-rows-[0fr]', 'opacity-0');
+                body.classList.add('grid-rows-[1fr]', 'opacity-100');
+            }
+        }
+
+        /**
+         * Abre la tarjeta de lectura para una estrella específica y enfoca la cámara.
+         */
+        function openStarModal(index) {
+            if (!starsData[index] || !interactiveStars[index]) return;
+            selectedStarIndex = index;
+            const data = starsData[index];
+
+            document.getElementById('modal-star-badge').textContent = data.id;
+            document.getElementById('modal-star-title').textContent = data.title;
+            document.getElementById('modal-star-text').textContent = data.text;
+
+            const modal = document.getElementById('star-modal');
+            const box = document.getElementById('star-modal-box');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            box.classList.remove('scale-95');
+            box.classList.add('scale-100');
+
+            if (!interactiveStars[index].released) {
+                const worldPos = new THREE.Vector3();
+                interactiveStars[index].holder.getWorldPosition(worldPos);
+                desiredLookAt.copy(worldPos);
+                targetSpherical.radius = Math.min(targetSpherical.radius, 72);
+            }
+        }
+
+        /**
+         * Cierra la tarjeta de lectura, suelta la estrella como fugaz y avanza el turno.
+         */
+        function closeStarModal() {
+            const modal = document.getElementById('star-modal');
+            const box = document.getElementById('star-modal-box');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            box.classList.remove('scale-100');
+            box.classList.add('scale-95');
+
+            if (selectedStarIndex !== null) {
+                const starObj = interactiveStars[selectedStarIndex];
+                if (starObj && !starObj.released) {
+                    const worldPos = new THREE.Vector3();
+                    starObj.holder.getWorldPosition(worldPos);
+
+                    starObj.released = true;
+                    starObj.holder.visible = false;
+                    starsData[selectedStarIndex].released = true;
+
+                    launchShootingStar(worldPos);
+
+                    const nextPending = interactiveStars.findIndex(s => !s.released);
+                    currentActiveOrder = nextPending !== -1 ? nextPending : 20;
+                }
+
+                desiredLookAt.set(0, 0, 0);
+                targetSpherical.radius = 138;
+            }
+
+            selectedStarIndex = null;
+        }
+
+        /**
+         * Restaura las 20 estrellas en la galaxia y reinicia el turno y la cámara.
+         */
+        function restoreAllStars() {
+            interactiveStars.forEach((star, idx) => {
+                star.released = false;
+                star.holder.visible = true;
+                starsData[idx].released = false;
+            });
+            currentActiveOrder = 0;
+            finalLoveShown = false;
+            const finalMsg = document.getElementById('final-love-message');
+            if (finalMsg) {
+                finalMsg.classList.add('opacity-0', 'scale-95');
+                finalMsg.classList.remove('opacity-100', 'scale-100');
+            }
+            resetCamera();
+        }
+
+        /**
+         * Restaura la cámara a su distancia y ángulo iniciales.
+         */
+        function resetCamera() {
+            desiredLookAt.set(0, 0, 0);
+            targetSpherical = {
+                radius: 138,
+                theta: 0.35,
+                phi: 1.05
+            };
+        }
+
+        // ==========================================
+        // CÁMARA Y DETECCIÓN DE INTERACCIONES
+        // ==========================================
+
+        /**
+         * Actualiza la posición de la cámara a partir de coordenadas esféricas.
+         */
+        function updateCameraPosition() {
+            if (!camera) return;
+            cameraSpherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, cameraSpherical.phi));
+            cameraSpherical.radius = Math.max(18, Math.min(280, cameraSpherical.radius));
+
+            const x = currentLookAt.x + cameraSpherical.radius * Math.sin(cameraSpherical.phi) * Math.cos(cameraSpherical.theta);
+            const y = currentLookAt.y + cameraSpherical.radius * Math.cos(cameraSpherical.phi);
+            const z = currentLookAt.z + cameraSpherical.radius * Math.sin(cameraSpherical.phi) * Math.sin(cameraSpherical.theta);
+
+            camera.position.set(x, y, z);
+            camera.lookAt(currentLookAt);
+        }
+
+        /**
+         * Evalúa si el puntero o toque coincide con alguna estrella activa.
+         */
+        function checkStarIntersection(clientX, clientY) {
+            if (!camera) return null;
+            mouse.x = (clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const targets = interactiveStars
+                .filter(s => !s.released && s.holder.visible)
+                .flatMap(s => [s.mesh, s.sprite]);
+            const intersects = raycaster.intersectObjects(targets, false);
+
+            if (intersects.length > 0) {
+                return intersects[0].object.userData.starIndex;
+            }
+            return null;
+        }
+
+        /**
+         * Registra eventos de ratón, rueda, gestos táctiles y redimensionamiento.
+         */
+        function setupEvents() {
+            const dom = renderer.domElement;
+            const tooltip = document.getElementById('star-tooltip');
+
+            dom.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+
+                    targetSpherical.theta += deltaX * 0.006;
+                    targetSpherical.phi -= deltaY * 0.006;
+                    targetSpherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, targetSpherical.phi));
+
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                    if (tooltip) tooltip.classList.add('opacity-0');
+                    return;
+                }
+
+                const hoveredIdx = checkStarIntersection(e.clientX, e.clientY);
+                if (hoveredIdx !== null && tooltip && starsData[hoveredIdx]) {
+                    dom.style.cursor = 'pointer';
+                    tooltip.textContent = `★ ${starsData[hoveredIdx].title} (Clic para abrir)`;
+                    tooltip.style.left = `${e.clientX}px`;
+                    tooltip.style.top = `${e.clientY}px`;
+                    tooltip.classList.remove('opacity-0');
+                } else if (tooltip) {
+                    dom.style.cursor = 'grab';
+                    tooltip.classList.add('opacity-0');
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+
+                const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (moveDist < 6) {
+                    const clickedIdx = checkStarIntersection(e.clientX, e.clientY);
+                    if (clickedIdx !== null) {
+                        openStarModal(clickedIdx);
+                    }
+                }
+            });
+
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                targetSpherical.radius += e.deltaY * 0.08;
+                targetSpherical.radius = Math.max(18, Math.min(280, targetSpherical.radius));
+            }, { passive: false });
+
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    pointerDownPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    initialPinchDistance = Math.hypot(dx, dy);
+                }
+            }, { passive: false });
+
+            dom.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 1 && isDragging) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+                    targetSpherical.theta += deltaX * 0.008;
+                    targetSpherical.phi -= deltaY * 0.008;
+                    targetSpherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, targetSpherical.phi));
+
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2 && initialPinchDistance) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const currentDist = Math.hypot(dx, dy);
+                    targetSpherical.radius += (initialPinchDistance - currentDist) * 0.35;
+                    targetSpherical.radius = Math.max(18, Math.min(280, targetSpherical.radius));
+                    initialPinchDistance = currentDist;
+                }
+            }, { passive: false });
+
+            dom.addEventListener('touchend', (e) => {
+                if (isDragging && e.changedTouches.length === 1) {
+                    const touch = e.changedTouches[0];
+                    const moveDist = Math.hypot(touch.clientX - pointerDownPos.x, touch.clientY - pointerDownPos.y);
+                    if (moveDist < 10) {
+                        const tappedIdx = checkStarIntersection(touch.clientX, touch.clientY);
+                        if (tappedIdx !== null) {
+                            openStarModal(tappedIdx);
+                        }
+                    }
+                }
+                isDragging = false;
+                initialPinchDistance = null;
+            });
+
+            window.addEventListener('resize', () => {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // ==========================================
+        // BUCLE PRINCIPAL DE ANIMACIÓN
+        // ==========================================
+
+        /**
+         * Actualiza rotación galáctica, pulsaciones, estrellas activas, estrellas fugaces y cámara.
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+            const elapsed = clock.elapsedTime;
+            const effectiveDelta = isPaused ? 0 : delta * rotationSpeed;
+
+            if (galaxyGroup) {
+                galaxyGroup.rotation.y += 0.04 * effectiveDelta;
+            }
+
+            if (coreGlow) {
+                const corePulse = 30 + Math.sin(elapsed * 1.8) * 1.4;
+                coreGlow.scale.set(corePulse, corePulse * 0.72, 1);
+            }
+            if (coreInnerGlow) {
+                const innerPulse = 12 + Math.sin(elapsed * 2.2) * 0.6;
+                coreInnerGlow.scale.set(innerPulse, innerPulse * 0.8, 1);
+            }
+
+            interactiveStars.forEach((star, idx) => {
+                if (star.released) return;
+
+                const isCurrentTurn = (idx === currentActiveOrder);
+                if (isCurrentTurn) {
+                    const pulse = Math.sin(elapsed * 3.8);
+                    const targetScale = 15.5 + pulse * 3.2;
+                    star.sprite.scale.set(targetScale, targetScale, 1);
+                    star.sprite.material.opacity = 1.0;
+                    star.mesh.material.opacity = 1.0;
+                } else {
+                    star.sprite.scale.set(4.2, 4.2, 1);
+                    star.sprite.material.opacity = 0.28;
+                    star.mesh.material.opacity = 0.35;
+                }
+            });
+
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const ss = shootingStars[i];
+                ss.life += delta;
+                const progress = ss.life / ss.maxLife;
+
+                if (progress >= 1) {
+                    scene.remove(ss.group);
+                    shootingStars.splice(i, 1);
+
+                    // Si ya se leyeron las 20 estrellas y esta era la última fugaz en desaparecer
+                    if (!finalLoveShown && shootingStars.length === 0 && interactiveStars.length === 20 && interactiveStars.every(s => s.released)) {
+                        finalLoveShown = true;
+                        const finalMsg = document.getElementById('final-love-message');
+                        if (finalMsg) {
+                            finalMsg.classList.remove('opacity-0', 'scale-95');
+                            finalMsg.classList.add('opacity-100', 'scale-100');
+                        }
+                    }
+                    continue;
+                }
+
+                // Aceleración suave en arco ascendente con desaceleración final sedosa
+                const easeSpeed = Math.sin(Math.min(progress * 1.15, 1) * (Math.PI * 0.5)) * 0.85 + 0.35;
+                ss.velocity.addScaledVector(ss.curveAxis, delta * 1.35);
+                ss.position.addScaledVector(ss.velocity, delta * easeSpeed);
+
+                // Interpolación suave de la estela para evitar saltos entre fotogramas
+                ss.history.pop();
+                const smoothedHead = ss.history[0].clone().lerp(ss.position, 0.65);
+                ss.history.unshift(smoothedHead);
+
+                // Aparición sutil al desprenderse y desvanecimiento etéreo
+                const fadeIn = Math.min(1, progress / 0.12);
+                const fadeOut = Math.pow(1 - progress, 1.85);
+                const envelope = fadeIn * fadeOut;
+
+                ss.headSprite.position.copy(ss.position);
+                ss.headSprite.material.opacity = envelope * 0.92;
+                const headScale = (4.6 + Math.sin(progress * Math.PI) * 1.1) * (1 - progress * 0.45);
+                ss.headSprite.scale.set(headScale, headScale, 1);
+
+                ss.tailSprites.forEach((ts, tIdx) => {
+                    ts.position.copy(ss.history[tIdx]);
+                    const tailRatio = Math.pow(1 - tIdx / ss.tailSprites.length, 1.5);
+                    ts.material.opacity = tailRatio * 0.52 * envelope;
+                });
+            }
+
+            currentLookAt.lerp(desiredLookAt, 0.08);
+            cameraSpherical.radius += (targetSpherical.radius - cameraSpherical.radius) * 0.08;
+            cameraSpherical.theta += (targetSpherical.theta - cameraSpherical.theta) * 0.12;
+            cameraSpherical.phi += (targetSpherical.phi - cameraSpherical.phi) * 0.12;
+
+            updateCameraPosition();
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        /**
+         * Punto de entrada seguro de la aplicación.
+         */
+        function startAndromedaApp() {
+            if (window.__andromedaStarted) return;
+            window.__andromedaStarted = true;
+            try {
+                updateMusicButtonUI();
+                init();
+                animate();
+            } catch (err) {
+                console.error('Error al iniciar escena 3D:', err);
+                const container = document.getElementById('canvas-container');
+                if (container) {
+                    container.innerHTML = `<div class="flex items-center justify-center h-full p-6 text-center text-sm text-amber-200">No se pudo iniciar el renderizado 3D en este navegador: ${err.message}</div>`;
+                }
+            }
+        }
+
+        window.addEventListener('load', startAndromedaApp);
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            setTimeout(startAndromedaApp, 0);
+        }
+    </script>
+</body>
+</html>
